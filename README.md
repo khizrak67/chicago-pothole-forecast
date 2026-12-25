@@ -4,6 +4,8 @@ How many pothole complaints will each Chicago community area get next week, and 
 
 I joined 991,236 city 311 requests (2011 to 2026) with daily O'Hare weather and compared three models with simple rules.
 
+**[See the dashboard (PDF)](chicago-pothole-dashboard.pdf)**: map by community area, weekly history, forecasts and model results.
+
 ## What I found
 
 - **Forecast.** On 2022 to 2026 data the models had not seen, XGBoost misses by 5.85 complaints per area per week. The best simple rule (average of the last 4 weeks) misses by 6.59. That is 11.2% lower error (95% range 8.7% to 14.2%).
