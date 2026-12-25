@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chicago pothole complaints</title>
+<meta name="description" content="Which Chicago neighborhoods report the most potholes, what drives the weekly count, and how well it can be forecast.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light;--pink:#f9dcd7;--paper:#fef5f3;--ink:#3b221a;--soft:#7a5346;--line:#e5c3ba;--road:#4a2d23;--rose:#c2385f;--sand:#c39f93}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 Overpass,"Trebuchet MS",sans-serif;overflow-x:hidden}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+h1,h2{font-weight:800;letter-spacing:-.02em;line-height:1.08;margin:0}
+h1{font-size:clamp(38px,6.2vw,72px);max-width:12em;text-wrap:balance}
+h2{font-size:clamp(25px,3.2vw,36px)}
+p{margin:12px 0 0;max-width:60ch}
+b{font-weight:800}
+header{background:var(--pink);padding-top:44px}
+header p{font-size:20px;margin-bottom:30px}
+.road{display:block;width:100%;height:120px}
+section.wrap{padding-top:68px}
+.soft{color:var(--soft)}
+.map{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:20px 56px;align-items:start}
+.chart{position:relative}
+.chart svg{display:block;width:100%;overflow:visible}
+.chart text{font:14px Overpass,"Trebuchet MS",sans-serif;fill:currentColor}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;padding:7px 11px;font-size:14px;line-height:1.4;white-space:pre-line;width:max-content;max-width:240px;z-index:2}
+.pick{display:flex;gap:18px;margin:18px 0 10px}
+.pick button{font:600 16px Overpass,"Trebuchet MS",sans-serif;color:var(--soft);background:none;border:0;border-bottom:3px solid transparent;padding:10px 0;cursor:pointer}
+.pick button[aria-pressed=true]{color:var(--ink);border-color:var(--rose)}
+.list{list-style:none;margin:0;padding:0}
+.list button{display:grid;grid-template-columns:1.6em 1fr auto;gap:8px;width:100%;font:inherit;color:inherit;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 0;cursor:pointer;font-variant-numeric:tabular-nums}
+.list button:hover{background:var(--pink)}
+.list button[aria-current=true]{font-weight:800;color:var(--rose)}
+.list i{font-style:normal;color:var(--soft);font-weight:400}
+button:focus-visible,select:focus-visible,path:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
+.key{display:flex;align-items:center;gap:10px;font-size:14px;margin-top:8px}
+.key div{display:flex}.key span{width:30px;height:12px}
+.dark{background:var(--road);color:#fbe6e1;margin-top:64px;padding:48px 0 40px}
+.dark p{color:#e9c6bd}
+select{font:inherit;font-weight:800;letter-spacing:inherit;color:var(--rose);background:transparent;border:0;border-bottom:3px solid var(--rose);padding:4px 2px;cursor:pointer;max-width:100%}
+option{font-size:16px;letter-spacing:0;color:var(--ink);background:#fff}
+.two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px 56px;align-items:start}
+.flip{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:8px 0 8px 10px;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--soft);font-size:15px;vertical-align:bottom}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+footer{background:var(--pink);margin-top:68px;padding:40px 0 48px}
+footer .wrap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 56px}
+footer h2{grid-column:1/-1}
+@media(max-width:820px){.map,.two,.flip,footer .wrap{grid-template-columns:minmax(0,1fr)}body{font-size:16px}header p{font-size:18px}section.wrap{padding-top:48px}.flip .chart{order:2}.road{height:84px}}
+</style>
+</head>
+<body>
+
+<header>
+<div class="wrap">
+<h1>Chicago's pothole complaints, week by week</h1>
+<p>In the week of <span data-draw="week"></span>, the city got <b data-draw="actual"></b> pothole complaints. The forecast said <b data-draw="forecast"></b>. This page looks at who reports the most, what sets off the bad weeks, and how far ahead you can see them coming.</p>
+</div>
+<svg class="road" viewBox="0 0 1200 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<path d="M0 14 L190 10 420 15 700 9 960 14 1200 10 V120 H0Z" fill="#4a2d23"/>
+<path d="M0 14 L190 10 420 15 700 9 960 14 1200 10" fill="none" stroke="#7d5344" stroke-width="5"/>
+<path d="M20 66H110M170 66H260M500 66H590M650 66H700M960 66H1050M1110 66H1200" stroke="#f9dcd7" stroke-width="7"/>
+<g stroke="#2c1810" stroke-width="2.5" fill="none"><path d="M318 58l-34-16-22 6-30-14M432 76l28 14 16-4 30 18M372 92l-8 14 6 12M872 52l24-20 26 2M764 74l-26 16-30-2"/></g>
+<path d="M312 62q8-20 38-22 22-8 46 3 34 2 38 20 6 18-24 25-24 12-54 5-38-4-44-31Z" fill="#7d5344"/>
+<path d="M322 64q8-15 34-16 20-6 40 3 28 2 30 14 2 14-22 18-20 8-44 4-32-4-38-23Z" fill="#20110b"/>
+<path d="M762 66q4-17 32-19 26-7 50 2 30 1 30 16 0 17-30 20-26 7-48 2-30-3-34-21Z" fill="#7d5344"/>
+<path d="M772 67q5-12 28-13 22-5 42 2 22 1 22 11 0 12-24 14-22 5-40 1-24-3-28-15Z" fill="#20110b"/>
+<path d="M1072 98q6-8 22-7 18 0 18 8-2 8-20 8-18 0-20-9Z" fill="#20110b"/>
+</svg>
+</header>
+
+<section class="wrap">
+<h2>Who reports the most</h2>
+<div class="pick" role="group" aria-label="Map measure"><button type="button" id="by-total" data-m="complaints_per_year" aria-pressed="true">Total per year</button><button type="button" id="by-mile" data-m="per_sq_mile_per_year" aria-pressed="false">Per square mile</button></div>
+<div class="map">
+<div><div class="chart" data-draw="map"></div><div class="key" data-draw="key"></div></div>
+<div><ol class="list" data-draw="list"></ol>
+<p class="soft">Yearly average, 2021 to 2025. Bigger areas have more street, so the order changes a lot when you switch to square miles. Pick any area to see its forecast further down.</p></div>
+</div>
+</section>
+
+<div class="dark"><div class="wrap">
+<h2>Every winter it climbs. 2014 was something else.</h2>
+<div class="chart" data-draw="history" style="margin-top:22px"></div>
+</div></div>
+
+<section class="wrap two">
+<div><h2>March is the worst month</h2>
+<p>Complaints lag the cold. They start rising in January, peak in March, and don't settle until late summer.</p></div>
+<div class="chart" data-draw="months"></div>
+</section>
+
+<section class="wrap">
+<h2>How close was the forecast in <select id="area" data-draw="area" aria-label="Community area"></select></h2>
+<p data-draw="miss"></p>
+<div class="chart" data-draw="line" style="margin-top:20px"></div>
+</section>
+
+<section class="wrap two flip">
+<div class="chart" data-draw="effects"></div>
+<div><h2>It isn't really the freeze-thaw days</h2>
+<p>That was the hunch: water gets in, freezes, thaws, and the road breaks. Count those days alone and complaints look <b data-draw="naive"></b> higher.</p>
+<p>But those days happen in winter, when complaints go up anyway. Compare similar weeks with the same cold and rain, and what's left is <b data-draw="adjusted"></b>, which could easily be zero.</p>
+<p>A long cold spell a month or two back tells you more. So does a wet few weeks.</p>
+<p class="soft">Lines show the 95% range. The two freeze-thaw rows mean one more such day in each of the past nine weeks.</p></div>
+</section>
+
+<section class="wrap two">
+<div><h2>Three models, basically a tie</h2>
+<p>Each was tested on years it hadn't seen, 2022 to 2026. They all beat the simple guesses in the lower half, and there's nothing real between them. Plain linear regression does the job.</p>
+<p class="soft">Numbers are the average miss, in complaints per area per week.</p></div>
+<div class="chart" data-draw="models"></div>
+</section>
+
+<section class="wrap">
+<h2>The ten worst weeks since 2011</h2>
+<table style="margin-top:14px"><thead><tr><th>Week of</th><th>Complaints</th><th>Freeze-thaw days</th><th>Snow (in)</th></tr></thead><tbody data-draw="weeks"></tbody></table>
+</section>
+
+<footer><div class="wrap">
+<h2>What to keep in mind</h2>
+<p><b>No salt numbers.</b> The city doesn't publish how much salt goes down each week. The model uses days when salting was likely instead: snow, or rain and snow with a low at or below 32°F.</p>
+<p><b>No road age either.</b> The closest thing was how many blocks were resurfaced in the last three years. It made almost no difference to the forecast.</p>
+<p><b>A complaint isn't a pothole.</b> Some neighborhoods may just call 311 more. Repeat reports are counted, since someone still has to handle each one.</p>
+<p><b>A freeze-thaw day</b> has a low under 32°F and a high above it, measured at O'Hare. Complaints are from the Chicago Data Portal, weather from NOAA.</p>
+</div></footer>
+
+<script src="d3.min.js"></script>
+<script src="data.js"></script>
+<script>
+// data.js is written by src/build_dashboard.py. Each table in it is CSV text.
+const T = {};
+for (const [name, csv] of Object.entries(window.POTHOLE_DATA)) T[name] = d3.csvParse(csv);
+for (const r of T.city) { r.date = d3.utcParse('%Y-%m-%d')(r.week.slice(0, 10)); r.n = +r.complaints; }
+for (const r of T.forecasts) { r.date = d3.utcParse('%Y-%m-%d')(r.week.slice(0, 10)); r.y = +r.actual; r.f = +r.forecast; }
+
+const INK = '#3b221a', ROSE = '#c2385f', SAND = '#c39f93', LINE = '#e5c3ba';
+const SHADES = ['#f3cdc6', '#dfa597', '#bd7764', '#8a4c3b', '#4d2a20'];
+const state = {measure: 'complaints_per_year', area: T.areas[0].area};
+const num = d3.format(','), one = d3.format('.1f'), day = d3.utcFormat('%b %-d, %Y');
+const pct = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(Math.round(v)) + '%';
+
+function tooltip(el) {
+  const t = document.createElement('div');
+  t.className = 'tip'; t.hidden = true; el.append(t);
+  return {
+    show(e, text) {
+      t.textContent = text; t.hidden = false;
+      const b = el.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
+      t.style.left = Math.max(0, Math.min(x + 14, b.width - t.offsetWidth)) + 'px';
+      t.style.top = y - t.offsetHeight - 12 + 'px';
+    },
+    hide() { t.hidden = true; },
+  };
+}
+function svg(el, h, label) {
+  const w = el.clientWidth;
+  return [d3.select(el).append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('height', h).attr('role', 'img').attr('aria-label', label), w];
+}
+function choose(area) { state.area = area; ['map', 'list', 'area', 'miss', 'line'].forEach(draw); }
+
+function lineChart(el, rows, lines, opt) {
+  const tip = tooltip(el), h = opt.h, m = {l: 48, r: opt.r || 8, t: 14, b: 28}, [s, w] = svg(el, h, opt.label);
+  const x = d3.scaleUtc(d3.extent(rows, (r) => r.date), [m.l, w - m.r]);
+  const y = d3.scaleLinear([0, d3.max(rows, (r) => d3.max(lines, (l) => r[l.key]))], [h - m.b, m.t]).nice(4);
+  const g = s.append('g').selectAll('g').data(y.ticks(4)).join('g');
+  g.append('line').attr('x1', m.l).attr('x2', w - m.r).attr('y1', y).attr('y2', y).attr('stroke', opt.grid);
+  g.append('text').attr('x', m.l - 10).attr('y', (v) => y(v) + 5).attr('text-anchor', 'end').text(num);
+  s.append('g').selectAll('text').data(x.ticks(Math.max(3, Math.floor(w / 120)))).join('text')
+    .attr('x', x).attr('y', h - 5).attr('text-anchor', 'middle').text(d3.utcFormat(opt.dates));
+  for (const l of lines) s.append('path').datum(rows).attr('fill', 'none').attr('stroke', l.color).attr('stroke-width', l.width)
+    .attr('stroke-linejoin', 'round').attr('d', d3.line((r) => x(r.date), (r) => y(r[l.key])));
+  if (opt.notes) opt.notes(s, x, y, w);
+  const mark = s.append('line').attr('y1', m.t).attr('y2', h - m.b).attr('stroke', 'currentColor').attr('stroke-opacity', .5).style('display', 'none');
+  s.append('rect').attr('x', m.l).attr('width', Math.max(0, w - m.l - m.r)).attr('height', h - m.b).attr('fill', 'transparent')
+    .on('pointermove', (e) => {
+      const r = rows[d3.bisector((q) => q.date).center(rows, x.invert(d3.pointer(e)[0]))];
+      mark.style('display', null).attr('x1', x(r.date)).attr('x2', x(r.date)); tip.show(e, opt.tip(r));
+    })
+    .on('pointerleave', () => { mark.style('display', 'none'); tip.hide(); });
+}
+
+const lastWeek = d3.max(T.forecasts, (r) => r.week), latest = T.forecasts.filter((r) => r.week === lastWeek);
+const effect = (k) => T.effects.find((r) => r.key === k);
+
+const DRAW = {
+  week: (el) => el.textContent = day(latest[0].date),
+  actual: (el) => el.textContent = num(d3.sum(latest, (r) => r.y)),
+  forecast: (el) => el.textContent = num(Math.round(d3.sum(latest, (r) => r.f))),
+  naive: (el) => el.textContent = Math.round(+effect('naive').pct) + '%',
+  adjusted: (el) => el.textContent = pct(+effect('adjusted').pct),
+
+  map(el) {
+    const tip = tooltip(el), shade = d3.scaleQuantile(T.areas.map((r) => +r[state.measure]), SHADES);
+    const s = d3.select(el).append('svg').attr('viewBox', '0 0 476 584').attr('role', 'group').attr('aria-label', 'Map of Chicago community areas');
+    s.selectAll('path').data(d3.sort(T.areas, (r) => r.area === state.area)).join('path')
+      .attr('d', (r) => r.path).attr('fill', (r) => shade(+r[state.measure]))
+      .attr('stroke', (r) => r.area === state.area ? ROSE : '#fef5f3').attr('stroke-width', (r) => r.area === state.area ? 4 : 1.3)
+      .attr('stroke-linejoin', 'round').attr('tabindex', 0).attr('role', 'button').style('cursor', 'pointer')
+      .attr('aria-label', (r) => `${r.area_name}, ${num(+r[state.measure])}`)
+      .on('click', (e, r) => choose(r.area))
+      .on('keydown', (e, r) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(r.area); } })
+      .on('pointermove', (e, r) => tip.show(e, `${r.area_name}\n${num(+r.complaints_per_year)} a year\n${num(+r.per_sq_mile_per_year)} per square mile\nLatest week: ${r.latest_actual}, forecast ${one(+r.latest_forecast)}`))
+      .on('pointerleave', () => tip.hide());
+  },
+  key(el) {
+    const [lo, hi] = d3.extent(T.areas, (r) => +r[state.measure]), bar = document.createElement('div');
+    for (const c of SHADES) { const i = document.createElement('span'); i.style.background = c; bar.append(i); }
+    el.append(num(lo), bar, num(hi));
+  },
+  list(el) {
+    const top = d3.sort(T.areas, (r) => -r[state.measure]).slice(0, 12);
+    top.forEach((r, i) => {
+      const li = document.createElement('li'), b = document.createElement('button'), n = document.createElement('i'), a = document.createElement('span'), v = document.createElement('span');
+      n.textContent = i + 1; a.textContent = r.area_name; v.textContent = num(+r[state.measure]);
+      b.type = 'button'; b.setAttribute('aria-current', r.area === state.area); b.onclick = () => choose(r.area);
+      b.append(n, a, v); li.append(b); el.append(li);
+    });
+  },
+  history(el) {
+    const peak = d3.greatest(T.city, (r) => r.n), dip = d3.utcParse('%Y-%m-%d')('2019-01-07');
+    lineChart(el, T.city, [{key: 'n', color: '#f4b8b0', width: 1.7}], {
+      h: 330, grid: '#6b4638', dates: '%Y', label: 'Line chart of weekly complaints since 2011',
+      tip: (r) => `Week of ${day(r.date)}\n${num(r.n)} complaints\n${+r.freeze_thaw_days} freeze-thaw days\n${one(+r.snow_in)} in of snow`,
+      notes(s, x, y, w) {
+        s.append('text').attr('x', x(peak.date) + 14).attr('y', y(peak.n) + 8).style('font-weight', 800).text(`${num(peak.n)} in one week`);
+        s.append('line').attr('x1', x(dip)).attr('x2', x(dip)).attr('y1', y(5300)).attr('y2', y(420)).attr('stroke', '#e9c6bd').attr('stroke-dasharray', '3 4');
+        const t = s.append('text').attr('x', x(dip) + 8).attr('y', y(5300) + 4);
+        t.append('tspan').text(w > 600 ? 'City switched 311 systems,' : '311 system switch,');
+        t.append('tspan').attr('x', x(dip) + 8).attr('dy', 18).text(w > 600 ? 'so these weeks look too low' : 'looks too low');
+      },
+    });
+  },
+  months(el) {
+    const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const by = d3.rollup(T.city, (v) => d3.mean(v, (r) => r.n), (r) => r.date.getUTCMonth());
+    const rows = names.map((name, i) => ({name, v: by.get(i)})), h = 250, [s, w] = svg(el, h, 'Average complaints per week by month');
+    const x = d3.scaleBand(names, [0, w]).padding(.22), y = d3.scaleLinear([0, d3.max(rows, (r) => r.v)], [h - 26, 24]);
+    const top = d3.greatest(rows, (r) => r.v);
+    s.selectAll('rect').data(rows).join('rect').attr('x', (r) => x(r.name)).attr('width', x.bandwidth()).attr('y', (r) => y(r.v)).attr('height', (r) => h - 26 - y(r.v)).attr('fill', (r) => r === top ? ROSE : '#d9a294');
+    s.selectAll('.m').data(rows).join('text').attr('x', (r) => x(r.name) + x.bandwidth() / 2).attr('y', h - 6).attr('text-anchor', 'middle').text((r) => w < 420 ? r.name[0] : r.name);
+    s.selectAll('.v').data(rows).join('text').attr('x', (r) => x(r.name) + x.bandwidth() / 2).attr('y', (r) => y(r.v) - 7).attr('text-anchor', 'middle').style('font-size', w < 420 ? '11px' : null).text((r) => num(Math.round(r.v / 10) * 10));
+  },
+  area(el) {
+    el.append(...d3.sort(T.areas, (r) => r.area_name).map((r) => new Option(r.area_name, r.area)));
+    el.value = state.area; el.onchange = () => choose(el.value);
+  },
+  miss(el) {
+    const rows = T.forecasts.filter((r) => r.area === state.area), off = d3.mean(rows, (r) => Math.abs(r.f - r.y)), avg = d3.mean(rows, (r) => r.y);
+    el.textContent = `Since January 2025 it has been off by about ${one(off)} complaints a week here, where a typical week brings ${one(avg)}. It follows the season well and misses the sudden spikes.`;
+  },
+  line(el) {
+    lineChart(el, T.forecasts.filter((r) => r.area === state.area), [{key: 'y', color: INK, width: 1.6}, {key: 'f', color: ROSE, width: 3}], {
+      h: 300, r: 74, grid: LINE, dates: '%b %Y', label: 'Actual and forecast complaints for the chosen area',
+      tip: (r) => `Week of ${day(r.date)}\nReported ${r.y}\nForecast ${one(r.f)}`,
+      notes(s, x, y, w) {
+        const r = T.forecasts.filter((q) => q.area === state.area).at(-1); let a = y(r.y), f = y(r.f);
+        if (Math.abs(a - f) < 18) { const mid = (a + f) / 2, up = f <= a ? 1 : -1; f = mid - 9 * up; a = mid + 9 * up; }
+        s.append('text').attr('x', w - 68).attr('y', a + 5).text('Reported');
+        s.append('text').attr('x', w - 68).attr('y', f + 5).attr('style', `fill:${ROSE};font-weight:800`).text('Forecast');
+      },
+    });
+  },
+  effects(el) {
+    const tip = tooltip(el), row = 62, h = T.effects.length * row + 28, [s, w] = svg(el, h, 'Effect of weather on complaints, with 95 percent ranges');
+    const x = d3.scaleLinear([-12, 38], [6, w - 14]), end = h - 28;
+    for (const v of [-10, 0, 10, 20, 30]) {
+      s.append('line').attr('x1', x(v)).attr('x2', x(v)).attr('y1', 0).attr('y2', end).attr('stroke', v ? LINE : INK);
+      s.append('text').attr('x', x(v)).attr('y', h - 6).attr('text-anchor', 'middle').text(pct(v));
+    }
+    const g = s.selectAll('.r').data(T.effects).join('g').attr('class', 'r').attr('transform', (_, i) => `translate(0,${i * row})`)
+      .on('pointermove', (e, r) => tip.show(e, `${r.label}\n${pct(+r.pct)} (${pct(+r.lo)} to ${pct(+r.hi)})`)).on('pointerleave', () => tip.hide());
+    const color = (r) => r.key === 'naive' || (+r.lo < 0 && +r.hi > 0) ? SAND : ROSE;
+    g.append('rect').attr('width', w).attr('height', row).attr('fill', 'transparent');
+    g.append('text').attr('x', 0).attr('y', 18).attr('style', 'paint-order:stroke;stroke:#fef5f3;stroke-width:5px').text((r) => r.label);
+    g.append('line').attr('x1', (r) => x(+r.lo)).attr('x2', (r) => x(+r.hi)).attr('y1', 40).attr('y2', 40).attr('stroke', color).attr('stroke-width', 4);
+    g.append('circle').attr('cx', (r) => x(+r.pct)).attr('cy', 40).attr('r', 7).attr('fill', color);
+  },
+  models(el) {
+    const tip = tooltip(el), row = 40, [s, w] = svg(el, T.scores.length * row, 'Average miss by method'), left = Math.min(200, w * .5);
+    const x = d3.scaleLinear([0, d3.max(T.scores, (r) => +r.MAE)], [0, w - left - 48]);
+    const g = s.selectAll('g').data(T.scores).join('g').attr('transform', (_, i) => `translate(0,${i * row})`)
+      .on('pointermove', (e, r) => tip.show(e, `${r.model}\nJanuary to April: ${d3.format('.2f')(+r.MAE_jan_apr)}\nCitywide total off by ${d3.format('.0%')(+r.city_WAPE)}`)).on('pointerleave', () => tip.hide());
+    g.append('rect').attr('width', w).attr('height', row).attr('fill', 'transparent');
+    g.append('text').attr('y', 25).style('font-weight', (r) => r.kind === 'model' ? 800 : 400).text((r) => r.model);
+    g.append('rect').attr('x', left).attr('y', 9).attr('height', 22).attr('width', (r) => x(+r.MAE)).attr('fill', (r) => r.kind === 'model' ? '#8a4c3b' : '#e3bcb1');
+    g.append('text').attr('x', (r) => left + x(+r.MAE) + 8).attr('y', 25).text((r) => d3.format('.2f')(+r.MAE));
+  },
+  weeks(el) {
+    for (const r of T.weeks) {
+      const tr = el.insertRow();
+      for (const v of [day(d3.utcParse('%Y-%m-%d')(r.week.slice(0, 10))), num(+r.complaints), +r.freeze_thaw_days, one(+r.snow_in)]) tr.insertCell().textContent = v;
+    }
+  },
+};
+function draw(name) { for (const el of document.querySelectorAll(`[data-draw="${name}"]`)) { el.replaceChildren(); DRAW[name](el); } }
+Object.keys(DRAW).forEach(draw);
+
+for (const b of document.querySelectorAll('.pick button')) b.onclick = () => {
+  state.measure = b.dataset.m;
+  document.querySelectorAll('.pick button').forEach((o) => o.setAttribute('aria-pressed', o === b));
+  ['map', 'key', 'list'].forEach(draw);
+};
+let width = innerWidth, timer;
+addEventListener('resize', () => {
+  if (innerWidth === width) return;
+  width = innerWidth; clearTimeout(timer);
+  timer = setTimeout(() => ['history', 'months', 'line', 'effects', 'models'].forEach(draw), 120);
+});
+</script>
+</body>
+</html>

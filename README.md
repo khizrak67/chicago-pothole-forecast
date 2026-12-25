@@ -4,7 +4,7 @@ How many pothole complaints will each Chicago community area get next week, and 
 
 I joined 991,236 city 311 requests (2011 to 2026) with daily O'Hare weather and compared three models with simple rules.
 
-**[See the dashboard (PDF)](chicago-pothole-dashboard.pdf)**: map by community area, weekly history, forecasts and model results.
+**Dashboard:** download the code and open `docs/index.html` in a browser to click around the map and see any neighborhood's forecast. There's also a [PDF version](chicago-pothole-dashboard.pdf).
 
 ## What I found
 
@@ -48,9 +48,13 @@ I joined 991,236 city 311 requests (2011 to 2026) with daily O'Hare weather and 
 
 ## Run it
 
+The dashboard needs nothing installed. To rebuild everything from the raw data:
+
 ```
 pip install -r requirements.txt
-./run_all.sh
+python run_all.py
 ```
 
-`sql/analysis.sql` holds the analyst queries, `src/stats_freeze_thaw.py` the regression, `src/forecast.py` the models.
+The download takes about 5 minutes and the rest about 2. The dashboard opens when it finishes.
+
+`sql/analysis.sql` holds the analyst queries, `src/stats_freeze_thaw.py` the regression, `src/forecast.py` the models, and `src/build_dashboard.py` fills in the dashboard data.

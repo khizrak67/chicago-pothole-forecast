@@ -6,3 +6,4 @@ duckdb==2.0.1
 scikit-learn==1.10.0
 statsmodels==0.15.0
 xgboost==3.5.0
+shapely
