@@ -1,0 +1,4 @@
+data/raw/
+data/processed/complaints_clean.parquet
+__pycache__/
+.venv/
